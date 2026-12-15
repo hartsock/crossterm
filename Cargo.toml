@@ -11,6 +11,8 @@ exclude = ["target", "Cargo.lock"]
 readme = "README.md"
 edition = "2021"
 rust-version = "1.63.0"
+# newt-agent's fork: build.rs tells dependents that `cursor::position_to` exists.
+links = "crossterm_newt_fork"
 categories = ["command-line-interface", "command-line-utilities"]
 
 [lib]
