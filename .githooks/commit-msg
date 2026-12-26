@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if grep -Eiq 'claude[-]session:|claude[.]ai/code/session' "$1"; then
+    echo "Remove the private session reference from the commit message." >&2
+    exit 1
+fi
+
+# Model: gpt-6.3-astra | Harness: Codex CLI | Operator: Shawn Hartsock | Time: 07:56 EST | Date: 2026-12-26
