@@ -33,6 +33,22 @@ impl Default for InternalEventReader {
 }
 
 impl InternalEventReader {
+    #[cfg(unix)]
+    pub(crate) fn keyboard_query(&mut self, active: bool) -> io::Result<()> {
+        use super::filter::KeyboardEnhancementFlagsFilter;
+        self.source
+            .as_mut()
+            .ok_or_else(|| {
+                io::Error::new(io::ErrorKind::Other, "Failed to initialize input reader")
+            })?
+            .keyboard_query(active)?;
+        self.events
+            .retain(|e| !KeyboardEnhancementFlagsFilter.eval(e));
+        self.skipped_events
+            .retain(|e| !KeyboardEnhancementFlagsFilter.eval(e));
+        Ok(())
+    }
+
     /// Returns a `Waker` allowing to wake/force the `poll` method to return `Ok(false)`.
     #[cfg(feature = "event-stream")]
     pub(crate) fn waker(&self) -> Waker {
@@ -319,7 +335,7 @@ mod tests {
             reader
                 .poll(Some(Duration::from_secs(0)), &InternalEventFilter)
                 .err()
-                .map(|e| format!("{:?}", &e.kind())),
+                .map(|e| format!("{:?}", e.kind())),
             Some(format!("{:?}", io::ErrorKind::Other))
         );
     }
@@ -336,7 +352,7 @@ mod tests {
             reader
                 .read(&InternalEventFilter)
                 .err()
-                .map(|e| format!("{:?}", &e.kind())),
+                .map(|e| format!("{:?}", e.kind())),
             Some(format!("{:?}", io::ErrorKind::Other))
         );
     }
@@ -428,3 +444,5 @@ mod tests {
         }
     }
 }
+
+// Model: gpt-6.3-astra | Harness: Codex CLI | Operator: Shawn Hartsock | Time: 07:54 EST | Date: 2026-12-26
