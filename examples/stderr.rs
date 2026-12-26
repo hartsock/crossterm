@@ -55,10 +55,8 @@ where
         Hide                  // hide the cursor
     )?;
 
-    let mut y = 1;
-    for line in TEXT.split('\n') {
-        queue!(write, MoveTo(1, y), Print(line.to_string()))?;
-        y += 1;
+    for (y, line) in (1..).zip(TEXT.split('\n')) {
+        queue!(write, MoveTo(1, y), Print(line))?;
     }
 
     write.flush()?;
@@ -93,3 +91,5 @@ fn main() {
         _ => println!("{}", TEXT),
     }
 }
+
+// Model: gpt-6.3-astra | Harness: Codex CLI | Operator: Shawn Hartsock | Time: 07:54 EST | Date: 2026-12-26
