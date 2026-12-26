@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# PIPELINE PARITY: .github/workflows/crossterm_test.yml and .travis.yml
+# CI covers other OSes, toolchains, features and packaging.
+set -euo pipefail
+
+while read -r local_ref local_oid remote_ref remote_oid; do
+    [[ $local_ref == refs/tags/* || $local_oid =~ ^0+$ ]] && continue
+    base=$remote_oid
+    if [[ $base =~ ^0+$ ]]; then
+        base=$(git merge-base origin/newt-0.28.1 "$local_oid")
+    fi
+    files=$(git diff --name-only "$base" "$local_oid")
+    grep -Eq '(^Cargo[.]toml$|[.]rs$|^[.]githooks/|^[.]github/workflows/)' <<< "$files" || continue
+    if [[ $(git rev-parse HEAD) != "$local_oid" || -n $(git status --porcelain) ]]; then
+        echo "Check out the clean branch being pushed so the tests cover its contents." >&2
+        exit 1
+    fi
+    cargo fmt --all -- --check
+    cargo clippy --all-targets -- -D warnings
+    cargo test --tests -- --test-threads 1
+    case "$(uname -s)" in
+        Linux|Darwin|FreeBSD) cargo test --lib --features use-dev-tty -- event:: --test-threads 1 ;;
+    esac
+done
+
+# Model: gpt-6.3-astra | Harness: Codex CLI | Operator: Shawn Hartsock | Time: 07:56 EST | Date: 2026-12-26
