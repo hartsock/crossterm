@@ -1,6 +1,6 @@
 use std::io;
 
-#[cfg(feature = "libc")]
+#[cfg(all(feature = "libc", feature = "events"))]
 use libc::size_t;
 #[cfg(not(feature = "libc"))]
 use rustix::fd::{AsFd, AsRawFd, BorrowedFd, OwnedFd, RawFd};
@@ -48,6 +48,7 @@ impl FileDesc<'_> {
         }
     }
 
+    #[cfg(feature = "events")]
     pub fn read(&self, buffer: &mut [u8]) -> io::Result<usize> {
         let result = unsafe {
             libc::read(
@@ -72,6 +73,7 @@ impl FileDesc<'_> {
 
 #[cfg(not(feature = "libc"))]
 impl FileDesc<'_> {
+    #[cfg(feature = "events")]
     pub fn read(&self, buffer: &mut [u8]) -> io::Result<usize> {
         let fd = match self {
             FileDesc::Owned(fd) => fd.as_fd(),
@@ -152,3 +154,5 @@ pub fn tty_fd() -> io::Result<FileDesc<'static>> {
     };
     Ok(fd)
 }
+
+// Model: gpt-6.3-astra | Harness: Codex CLI | Operator: Shawn Hartsock | Time: 07:58 EST | Date: 2026-12-26
