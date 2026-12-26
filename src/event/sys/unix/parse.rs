@@ -265,7 +265,10 @@ fn parse_csi_keyboard_enhancement_flags(buffer: &[u8]) -> io::Result<Option<Inte
         return Ok(None);
     }
 
-    let bits = buffer[3];
+    let bits = std::str::from_utf8(&buffer[3..buffer.len() - 1])
+        .ok()
+        .and_then(|value| value.parse::<u8>().ok())
+        .ok_or_else(could_not_parse_event_error)?;
     let mut flags = KeyboardEnhancementFlags::empty();
 
     if bits & 1 != 0 {
@@ -626,6 +629,17 @@ pub(crate) fn parse_csi_special_key_code(buffer: &[u8]) -> io::Result<Option<Int
 
     // This CSI sequence can be a list of semicolon-separated numbers.
     let first = next_parsed::<u8>(&mut split)?;
+    if first == 27 {
+        // xterm modifyOtherKeys uses CSI 27 ; modifiers ; codepoint ~.
+        // Delegate the key and modifier mapping to the CSI u decoder.
+        let modifiers = next_parsed::<u8>(&mut split)?;
+        let codepoint = next_parsed::<u32>(&mut split)?;
+        if modifiers == 0 || split.next().is_some() {
+            return Err(could_not_parse_event_error());
+        }
+        let key = format!("\x1b[{};{}u", codepoint, modifiers);
+        return parse_csi_u_encoded_key_code(key.as_bytes());
+    }
 
     let (modifiers, kind, state) =
         if let Ok((modifier_mask, kind_code)) = modifier_and_kind_parsed(&mut split) {
@@ -1018,6 +1032,17 @@ mod tests {
         assert_eq!(
             parse_csi(b"\x1B[D").unwrap(),
             Some(InternalEvent::Event(Event::Key(KeyCode::Left.into()))),
+        );
+    }
+
+    /// A multi-digit mask used to be decoded as the first ASCII byte.
+    #[test]
+    fn keyboard_query_reads_decimal_flags() {
+        let flags = KeyboardEnhancementFlags::REPORT_EVENT_TYPES
+            | KeyboardEnhancementFlags::REPORT_ALL_KEYS_AS_ESCAPE_CODES;
+        assert_eq!(
+            parse_event(b"\x1b[?10u", false).unwrap(),
+            Some(InternalEvent::KeyboardEnhancementFlags(flags))
         );
     }
 
@@ -1504,3 +1529,5 @@ mod tests {
         );
     }
 }
+
+// Model: gpt-6.3-astra | Harness: Codex CLI | Operator: Shawn Hartsock | Time: 07:55 EST | Date: 2026-12-26
