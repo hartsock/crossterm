@@ -119,6 +119,10 @@
 //! them (`event-*`).
 
 pub(crate) mod filter;
+#[cfg(unix)]
+mod keyboard;
+#[cfg(unix)]
+pub use keyboard::{KeyboardQuery, KeyboardReply};
 pub(crate) mod read;
 pub(crate) mod source;
 #[cfg(feature = "event-stream")]
@@ -1325,3 +1329,5 @@ mod tests {
         assert_eq!(format!("{}", Modifier(RightSuper)), "Right Super");
     }
 }
+
+// Model: gpt-6.3-astra | Harness: Codex CLI | Operator: Shawn Hartsock | Time: 07:51 EST | Date: 2026-12-26
